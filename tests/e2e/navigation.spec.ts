@@ -10,7 +10,7 @@ test.describe('Navigation', () => {
     
     const nav = page.locator('nav.hidden.md\\:flex');
     await expect(nav).toBeVisible();
-    await expect(nav.locator('a', { hasText: 'Work' })).toBeVisible();
+    await expect(nav.locator('a', { hasText: 'Cosmic Clouds' })).toBeVisible();
     await expect(nav.locator('a', { hasText: 'About' })).toBeVisible();
     const galaxiesLink = nav.locator('a', { hasText: 'Galaxies' });
     await expect(galaxiesLink).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('Navigation', () => {
     await expect(overlay).toHaveClass(/translate-x-0/);
     
     // Check links in mobile menu
-    await expect(overlay.locator('a', { hasText: 'Work' })).toBeVisible();
+    await expect(overlay.locator('a', { hasText: 'Cosmic Clouds' })).toBeVisible();
     const galaxiesLink = overlay.locator('a', { hasText: 'Galaxies' });
     await expect(galaxiesLink).toBeVisible();
     await expect(galaxiesLink).toHaveAttribute('href', /gallery\/galaxies/);
