@@ -8,16 +8,10 @@
       "message": "In a production site, this link would take you to the photographer's Instagram profile."
     },
     {
-      "id": "social-twitter",
-      "pattern": "twitter.com",
-      "feature": "Twitter/X Profile",
-      "message": "In a production site, this link would take you to the photographer's Twitter/X profile."
-    },
-    {
-      "id": "social-x",
-      "pattern": "x.com",
-      "feature": "X (Twitter) Profile",
-      "message": "In a production site, this link would take you to the photographer's X (formerly Twitter) profile."
+      "id": "social-facebook",
+      "pattern": "facebook.com",
+      "feature": "Facebook Share",
+      "message": "In demo mode, this share link opens a preview rather than posting to Facebook."
     },
     {
       "id": "social-linkedin",

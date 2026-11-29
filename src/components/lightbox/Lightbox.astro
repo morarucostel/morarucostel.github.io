@@ -562,7 +562,20 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
     overlayCategory.textContent = categoryElement.textContent;
     overlayCategory.hidden = categoryElement.hidden;
     counterElement.textContent = `${index + 1} / ${images.length}`;
-    shareLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(image.title || "")}&url=${encodeURIComponent(window.location.href)}`;
+
+    const shareText = [image.title, image.caption].filter(Boolean).join(" — ");
+    const facebookShareUrl = new URL("https://www.facebook.com/sharer/sharer.php");
+
+    facebookShareUrl.searchParams.set("kid_directed_site", "0");
+    facebookShareUrl.searchParams.set("sdk", "joey");
+    facebookShareUrl.searchParams.set("u", window.location.href);
+    if (shareText) facebookShareUrl.searchParams.set("quote", shareText);
+    facebookShareUrl.searchParams.set("display", "popup");
+    facebookShareUrl.searchParams.set("ref", "plugin");
+    facebookShareUrl.searchParams.set("src", "share_button");
+
+    shareLink.href = facebookShareUrl.toString();
+
     renderDetails(image);
     if (opening) lightbox.focus();
   }
