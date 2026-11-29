@@ -4,7 +4,7 @@ dist/
 stats.html
 # generated types
 .astro/
-# downloaded build-time image
+# downloaded build-time images
 src/assets/images/gallery/m45-pleiades-rgb-drive.webp
 src/assets/images/gallery/cygnus-9panel-ha-o3-red-drive.webp
 src/assets/images/gallery/cygnus-9panel-ha-o3-yellow-blue-drive.webp
@@ -20,6 +20,7 @@ src/assets/images/gallery/full-moon-v1-drive.webp
 src/assets/images/gallery/our-sun-v2-drive.webp
 src/assets/images/gallery/cygnus-12panel-partial-ha-o3-red-drive.webp
 src/assets/images/gallery/ic5070-pelican-nebula-ha-o3-drive.webp
+public/downloads/*-10mb.webp
 
 # dependencies
 node_modules/
@@ -32,7 +33,6 @@ pnpm-debug.log*
 
 .ralph*
 ralph*
-
 
 # environment variables
 .env

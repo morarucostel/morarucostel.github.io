@@ -32,6 +32,11 @@ const { images } = Astro.props;
         data-id={image.id}
         data-index={index}
         data-src={image.src.src}
+        data-download-src={
+          image.src.src.includes("-drive.webp")
+            ? `${import.meta.env.BASE_URL}downloads/${image.id}-10mb.webp`
+            : image.src.src
+        }
         data-title={image.title}
         data-category={image.category}
         data-caption={image.caption}
@@ -70,16 +75,12 @@ const { images } = Astro.props;
   import { openLightbox } from "../../store/lightbox";
   import type { LightboxImage } from "../../store/lightbox";
 
-  // We need to target only the items within this specific grid instance to support multiple grids if needed
-  // But for now, simple querySelectorAll is fine as long as we map correctly.
-  // Actually, since Astro scripts run once per page load (mostly), we need to be careful with view transitions if we add them later.
-  // For now, standard script behavior.
-
   const items = document.querySelectorAll<HTMLElement>(".masonry-item");
   const images: LightboxImage[] = Array.from(items).map((el) => {
     return {
       id: el.dataset.id || "",
       src: el.dataset.src || "",
+      downloadSrc: el.dataset.downloadSrc || el.dataset.src || "",
       title: el.dataset.title || "",
       category: el.dataset.category || "",
       caption: el.dataset.caption || "",
@@ -98,7 +99,6 @@ const { images } = Astro.props;
     });
   });
 
-  // Intersection Observer for Staggered Fade-in
   const observerOptions = {
     root: null,
     rootMargin: "50px",
@@ -111,7 +111,6 @@ const { images } = Astro.props;
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         const el = entry.target as HTMLElement;
-        // Staggered delay for simultaneous entries
         if (!prefersReducedMotion) {
           el.style.transitionDelay = `${delayCounter * 100}ms`;
         }
