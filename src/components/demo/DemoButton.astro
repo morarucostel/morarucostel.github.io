@@ -1,4 +1,3 @@
----
 import type { HTMLAttributes } from 'astro/types';
 
 interface Props extends HTMLAttributes<'button'> {
@@ -22,22 +21,46 @@ const { feature, demoMessage, class: className, ...props } = Astro.props;
 
 <script>
   import { openDemoModal, isDemoMode } from '../../store/demo';
+  import { currentIndex, lightboxImages } from '../../store/lightbox';
 
-  const buttons = document.querySelectorAll('button[data-demo-button]');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-demo-button]');
 
   buttons.forEach((btn) => {
+    const updateDownloadAvailability = () => {
+      if (btn.dataset.feature !== 'Download Image') return;
+      const image = lightboxImages.get()[currentIndex.get()];
+      btn.disabled = !image?.downloadSrc;
+      btn.setAttribute('aria-disabled', String(btn.disabled));
+    };
+
+    lightboxImages.subscribe(updateDownloadAvailability);
+    currentIndex.subscribe(updateDownloadAvailability);
+    updateDownloadAvailability();
+
     btn.addEventListener('click', (e) => {
-      // Check if demo mode is active
-      if (!isDemoMode.get()) return;
+      // Keep demo interactions simulated rather than starting a real download.
+      if (isDemoMode.get()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
 
-      e.preventDefault();
-      e.stopImmediatePropagation(); // Prevent other handlers
+        const button = e.currentTarget as HTMLButtonElement;
+        const feature = button.dataset.feature || 'Feature';
+        const message = button.dataset.message || 'This feature is simulated in demo mode.';
+        openDemoModal(feature, message);
+        return;
+      }
 
-      const button = e.currentTarget as HTMLButtonElement;
-      const feature = button.dataset.feature || 'Feature';
-      const message = button.dataset.message || 'This feature is simulated in demo mode.';
+      if (btn.dataset.feature !== 'Download Image') return;
+      const image = lightboxImages.get()[currentIndex.get()];
+      if (!image?.downloadSrc) return;
 
-      openDemoModal(feature, message);
+      const link = document.createElement('a');
+      link.href = image.downloadSrc;
+      link.download = `${image.id}.webp`;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
     });
   });
 </script>

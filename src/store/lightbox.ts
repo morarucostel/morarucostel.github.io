@@ -3,6 +3,7 @@ import { atom } from "nanostores";
 export interface LightboxImage {
   id: string;
   src: string;
+  downloadSrc?: string;
   alt?: string;
   category?: string;
   title?: string;

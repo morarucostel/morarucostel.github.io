@@ -8,6 +8,7 @@ export interface GalleryImage {
   title: string;
   category: string;
   src: ImageMetadata;
+  downloadSrc?: string;
   caption?: string;
   lqip?: string;
   exif?: LightboxImage["exif"];
@@ -32,6 +33,7 @@ const { images } = Astro.props;
         data-id={image.id}
         data-index={index}
         data-src={image.src.src}
+        data-download-src={image.downloadSrc}
         data-title={image.title}
         data-category={image.category}
         data-caption={image.caption}
@@ -55,7 +57,6 @@ const { images } = Astro.props;
           />
         </div>
 
-        {/* Overlay */}
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
           <h2 class="text-xl font-serif text-white translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
             {image.title}
@@ -70,22 +71,16 @@ const { images } = Astro.props;
   import { openLightbox } from "../../store/lightbox";
   import type { LightboxImage } from "../../store/lightbox";
 
-  // We need to target only the items within this specific grid instance to support multiple grids if needed
-  // But for now, simple querySelectorAll is fine as long as we map correctly.
-  // Actually, since Astro scripts run once per page load (mostly), we need to be careful with view transitions if we add them later.
-  // For now, standard script behavior.
-
   const items = document.querySelectorAll<HTMLElement>(".masonry-item");
-  const images: LightboxImage[] = Array.from(items).map((el) => {
-    return {
-      id: el.dataset.id || "",
-      src: el.dataset.src || "",
-      title: el.dataset.title || "",
-      category: el.dataset.category || "",
-      caption: el.dataset.caption || "",
-      exif: el.dataset.exif ? JSON.parse(el.dataset.exif) : undefined,
-    };
-  });
+  const images: LightboxImage[] = Array.from(items).map((el) => ({
+    id: el.dataset.id || "",
+    src: el.dataset.src || "",
+    downloadSrc: el.dataset.downloadSrc,
+    title: el.dataset.title || "",
+    category: el.dataset.category || "",
+    caption: el.dataset.caption || "",
+    exif: el.dataset.exif ? JSON.parse(el.dataset.exif) : undefined,
+  }));
 
   items.forEach((item, index) => {
     const open = () => openLightbox(images, index);
@@ -98,7 +93,6 @@ const { images } = Astro.props;
     });
   });
 
-  // Intersection Observer for Staggered Fade-in
   const observerOptions = {
     root: null,
     rootMargin: "50px",
@@ -111,7 +105,6 @@ const { images } = Astro.props;
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         const el = entry.target as HTMLElement;
-        // Staggered delay for simultaneous entries
         if (!prefersReducedMotion) {
           el.style.transitionDelay = `${delayCounter * 100}ms`;
         }
