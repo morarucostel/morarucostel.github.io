@@ -14,10 +14,10 @@ async function temporaryDirectory(t: TestContext) {
   return pathToFileURL(`${directory}/`);
 }
 
-test("creates a 1 MB gallery image and a full-resolution download from one Drive fetch", async (t) => {
+test("creates a 1 MB WebP gallery image and a full-resolution JPEG download from one Drive fetch", async (t) => {
   const root = await temporaryDirectory(t);
   const galleryDestination = new URL("gallery/image-drive.webp", root);
-  const downloadDestination = new URL("public/downloads/image-10mb.webp", root);
+  const downloadDestination = new URL("public/downloads/image-medium-size.jpg", root);
   const source = await sharp({
     create: {
       width: 3,
@@ -46,7 +46,7 @@ test("creates a 1 MB gallery image and a full-resolution download from one Drive
 
   assert.equal(fetchCount, 1);
   assert.equal(galleryMetadata.format, "webp");
-  assert.equal(downloadMetadata.format, "webp");
+  assert.equal(downloadMetadata.format, "jpeg");
   assert.equal(downloadMetadata.width, 3);
   assert.equal(downloadMetadata.height, 2);
   assert(galleryImage.length <= 1_000_000);

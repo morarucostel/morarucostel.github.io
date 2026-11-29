@@ -47,7 +47,7 @@ const { feature, demoMessage, class: className, ...props } = Astro.props;
       e.preventDefault();
       const anchor = document.createElement('a');
       anchor.href = image.downloadSrc || image.src;
-      anchor.download = `${image.id || 'image'}.webp`;
+      anchor.download = `${image.id || 'image'}-medium-size.jpg`;
       document.body.append(anchor);
       anchor.click();
       anchor.remove();

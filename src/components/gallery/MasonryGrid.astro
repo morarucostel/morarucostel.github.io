@@ -34,7 +34,7 @@ const { images } = Astro.props;
         data-src={image.src.src}
         data-download-src={
           image.src.src.includes("-drive.webp")
-            ? `${import.meta.env.BASE_URL}downloads/${image.id}-10mb.webp`
+            ? `${import.meta.env.BASE_URL}downloads/${image.id}-medium-size.jpg`
             : image.src.src
         }
         data-title={image.title}
@@ -60,7 +60,6 @@ const { images } = Astro.props;
           />
         </div>
 
-        {/* Overlay */}
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
           <h2 class="text-xl font-serif text-white translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
             {image.title}

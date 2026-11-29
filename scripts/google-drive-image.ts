@@ -96,7 +96,14 @@ export async function downloadGoogleDriveImage(
   let downloadImage: Buffer | undefined;
   if (downloadDestination) {
     let downloadSize = Math.max(width, height);
-    downloadImage = await encodeAtSize(downloadSize);
+    const encodeDownloadAtSize = (targetSize: number) =>
+      sharp(source)
+        .rotate()
+        .resize({ width: targetSize, height: targetSize, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 100, mozjpeg: true })
+        .toBuffer();
+
+    downloadImage = await encodeDownloadAtSize(downloadSize);
 
     // Keep the source resolution when possible, reducing it only when necessary to stay under 10 MB.
     for (let attempt = 0; downloadImage.length > MAX_DOWNLOAD_IMAGE_BYTES && attempt < 8; attempt++) {
@@ -105,7 +112,7 @@ export async function downloadGoogleDriveImage(
         Math.floor(downloadSize * Math.sqrt(MAX_DOWNLOAD_IMAGE_BYTES / downloadImage.length))
       );
       downloadSize = nextSize < downloadSize ? nextSize : downloadSize - 1;
-      downloadImage = await encodeAtSize(downloadSize);
+      downloadImage = await encodeDownloadAtSize(downloadSize);
     }
 
     if (downloadImage.length > MAX_DOWNLOAD_IMAGE_BYTES) {
@@ -160,9 +167,9 @@ export function googleDriveImage({
         if (command !== "build" && command !== "dev") return;
 
         const fileId = getGoogleDriveFileId(fileIdEnv, config.root);
-        const downloadFilename = `${parse(outputPath).name.replace(/-drive$/, "")}-10mb.webp`;
+        const downloadFilename = `${parse(outputPath).name.replace(/-drive$/, "")}-medium-size.jpg`;
         const downloadDestination = new URL(`public/downloads/${downloadFilename}`, config.root);
-        logger.info(`Fetching and optimizing ${outputPath} and its 10 MB download from Google Drive.`);
+        logger.info(`Fetching and optimizing ${outputPath} and its medium-size JPEG download from Google Drive.`);
         await downloadGoogleDriveImage(
           fileId,
           new URL(outputPath, config.root),

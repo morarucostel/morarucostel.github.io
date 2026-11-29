@@ -67,7 +67,7 @@ const getResolvedImage = (srcPath: string) => {
               data-src={resolvedImage.src}
               data-download-src={
                 image.src.includes("-drive.webp")
-                  ? `${import.meta.env.BASE_URL}downloads/${image.id}-10mb.webp`
+                  ? `${import.meta.env.BASE_URL}downloads/${image.id}-medium-size.jpg`
                   : resolvedImage.src
               }
               data-title={image.title}
