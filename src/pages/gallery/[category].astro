@@ -54,6 +54,10 @@ const masonryImages = categoryImages
       category: img.category,
       caption: img.caption,
       src: resolved,
+      originalSrc: img.src,
+      downloadSrc: img.src.includes("-drive.webp")
+        ? `${import.meta.env.BASE_URL}downloads/${img.id}-medium-size.jpg`
+        : resolved.src,
       lqip: lqipData[img.id],
       exif: img.exif,
     };
