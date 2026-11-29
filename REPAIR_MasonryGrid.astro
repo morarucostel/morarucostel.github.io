@@ -1,0 +1,125 @@
+```astro
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import type { LightboxImage } from "../../store/lightbox";
+
+export interface GalleryImage {
+  id: string;
+  title: string;
+  category: string;
+  src: ImageMetadata;
+  downloadSrc: string;
+  originalSrc: string;
+  caption?: string;
+  lqip?: string;
+  exif?: LightboxImage["exif"];
+}
+
+interface Props {
+  images: GalleryImage[];
+}
+
+const { images } = Astro.props;
+---
+
+<div class="columns-1 md:columns-2 lg:columns-3 gap-8 space-y-8">
+  {
+    images.map((image, index) => (
+      <div
+        class="break-inside-avoid relative group cursor-pointer masonry-item mb-8 opacity-0 translate-y-8 transition-all duration-700 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        role="button"
+        tabindex="0"
+        aria-label={`View ${image.title}`}
+        aria-haspopup="dialog"
+        data-id={image.id}
+        data-index={index}
+        data-src={image.src.src}
+        data-download-src={image.downloadSrc}
+        data-original-src={image.originalSrc}
+        data-title={image.title}
+        data-category={image.category}
+        data-caption={image.caption}
+        data-exif={JSON.stringify(image.exif)}
+      >
+        <div class="overflow-hidden rounded-sm bg-surface relative">
+          {image.lqip && (
+            <img
+              src={image.lqip}
+              alt=""
+              class="absolute inset-0 z-0 w-full h-full object-cover blur-xl scale-110 lqip-image pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
+          <Image
+            src={image.src}
+            alt={image.title}
+            width={800}
+            quality={image.originalSrc.includes("-drive.webp") ? 100 : undefined}
+            class="relative z-10 w-full h-auto transition-transform duration-700 group-hover:scale-105 main-image"
+          />
+        </div>
+
+        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+          <h2 class="text-xl font-serif text-white translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+            {image.title}
+          </h2>
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { openLightbox } from "../../store/lightbox";
+  import type { LightboxImage } from "../../store/lightbox";
+
+  const items = document.querySelectorAll<HTMLElement>(".masonry-item");
+  const images: LightboxImage[] = Array.from(items).map((el) => {
+    return {
+      id: el.dataset.id || "",
+      src: el.dataset.src || "",
+      downloadSrc: el.dataset.downloadSrc || el.dataset.src || "",
+      title: el.dataset.title || "",
+      category: el.dataset.category || "",
+      caption: el.dataset.caption || "",
+      exif: el.dataset.exif ? JSON.parse(el.dataset.exif) : undefined,
+    };
+  });
+
+  items.forEach((item, index) => {
+    const open = () => openLightbox(images, index);
+    item.addEventListener("click", open);
+    item.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventEvent();
+        open();
+      }
+    });
+  });
+
+  const observerOptions = {
+    root: null,
+    rootMargin: "50px",
+    threshold: 0.1,
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let delayCounter = 0;
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        const el = entry.target as HTMLElement;
+        if (!prefersReducedMotion) {
+          el.style.transitionDelay = `${delayCounter * 100}ms`;
+        }
+        el.classList.remove("opacity-0", "translate-y-8");
+        observer.unobserve(entry.target);
+        delayCounter++;
+      }
+    });
+  }, observerOptions);
+
+  items.forEach((item) => observer.observe(item));
+</script>
+```
