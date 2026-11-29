@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { loadEnv } from "vite";
 
 const MAX_IMAGE_BYTES = 1_000_000;
+const MAX_DOWNLOAD_IMAGE_BYTES = 10_000_000;
 const MAX_IMAGE_DIMENSION = 2_560;
 const INITIAL_IMAGE_DIMENSION = 1_024;
 
@@ -25,7 +26,11 @@ export function getGoogleDriveFileId(envName: string, root: URL) {
   return fileId;
 }
 
-export async function downloadGoogleDriveImage(fileId: string, destination: URL) {
+export async function downloadGoogleDriveImage(
+  fileId: string,
+  destination: URL,
+  downloadDestination?: URL
+) {
   const url = new URL("https://drive.usercontent.google.com/download");
   url.search = new URLSearchParams({
     id: fileId,
@@ -88,8 +93,41 @@ export async function downloadGoogleDriveImage(fileId: string, destination: URL)
     throw new Error(`Google Drive image could not be compressed to ${MAX_IMAGE_BYTES} bytes.`);
   }
 
+  let downloadImage: Buffer | undefined;
+  if (downloadDestination) {
+    let downloadSize = Math.max(width, height);
+    const encodeDownloadAtSize = (targetSize: number) =>
+      sharp(source)
+        .rotate()
+        .resize({ width: targetSize, height: targetSize, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 100, mozjpeg: true })
+        .toBuffer();
+
+    downloadImage = await encodeDownloadAtSize(downloadSize);
+
+    // Keep the source resolution when possible, reducing it only when necessary to stay under 10 MB.
+    for (let attempt = 0; downloadImage.length > MAX_DOWNLOAD_IMAGE_BYTES && attempt < 8; attempt++) {
+      const nextSize = Math.max(
+        1,
+        Math.floor(downloadSize * Math.sqrt(MAX_DOWNLOAD_IMAGE_BYTES / downloadImage.length))
+      );
+      downloadSize = nextSize < downloadSize ? nextSize : downloadSize - 1;
+      downloadImage = await encodeDownloadAtSize(downloadSize);
+    }
+
+    if (downloadImage.length > MAX_DOWNLOAD_IMAGE_BYTES) {
+      throw new Error(
+        `Google Drive download image could not be compressed to ${MAX_DOWNLOAD_IMAGE_BYTES} bytes.`
+      );
+    }
+  }
+
   await mkdir(new URL(".", destination), { recursive: true });
   await writeFile(destination, bestFit);
+  if (downloadDestination && downloadImage) {
+    await mkdir(new URL(".", downloadDestination), { recursive: true });
+    await writeFile(downloadDestination, downloadImage);
+  }
 }
 
 export async function validateGoogleDriveImageExports(directory: URL, outputPath: string) {
@@ -129,9 +167,15 @@ export function googleDriveImage({
         if (command !== "build" && command !== "dev") return;
 
         const fileId = getGoogleDriveFileId(fileIdEnv, config.root);
-        logger.info(`Fetching and optimizing ${outputPath} from Google Drive.`);
-        await downloadGoogleDriveImage(fileId, new URL(outputPath, config.root));
-        logger.info(`Downloaded ${outputPath} from Google Drive.`);
+        const downloadFilename = `${parse(outputPath).name.replace(/-drive$/, "")}-medium-size.jpg`;
+        const downloadDestination = new URL(`public/downloads/${downloadFilename}`, config.root);
+        logger.info(`Fetching and optimizing ${outputPath} and its medium-size JPEG download from Google Drive.`);
+        await downloadGoogleDriveImage(
+          fileId,
+          new URL(outputPath, config.root),
+          downloadDestination
+        );
+        logger.info(`Downloaded ${outputPath} and public/downloads/${downloadFilename} from Google Drive.`);
       },
       "astro:build:done": async ({ dir, logger }) => {
         const count = await validateGoogleDriveImageExports(
