@@ -45,6 +45,21 @@
     }
   },
   {
+    "id": "m42-orion-nebula-ha-o3",
+    "src": "/images/gallery/m42-orion-nebula-ha-o3-drive.webp",
+    "category": "cosmic-clouds",
+    "title": "Orion's Nebula",
+    "caption": "A beautiful Ha, OIII emission in Orion's constellation.",
+    "featured": true,
+    "exif": {
+      "camera": "Sony A7RV",
+      "lens": "35mm f/1.4 GM",
+      "iso": 130,
+      "aperture": "f/1.4",
+      "shutter": "1/250s"
+    }
+  },
+  {
     "id": "cygnus-9panel-ha-o3-yellow-blue",
     "src": "/images/gallery/cygnus-9panel-ha-o3-yellow-blue-drive.webp",
     "category": "cosmic-clouds",

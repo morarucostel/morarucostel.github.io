@@ -15,6 +15,10 @@ export default defineConfig({
       outputPath: "src/assets/images/gallery/m45-pleiades-rgb-drive.webp",
     }),
     googleDriveImage({
+      fileIdEnv: "GOOGLE_DRIVE_M42_ORION_NEBULA_HA_OIII_FILE_ID",
+      outputPath: "src/assets/images/gallery/m42-orion-nebula-ha-o3-drive.webp",
+    }),
+    googleDriveImage({
       fileIdEnv: "GOOGLE_DRIVE_CYGNUS_9PANEL_HA_OIII_RED_FILE_ID",
       outputPath: "src/assets/images/gallery/cygnus-9panel-ha-o3-red-drive.webp",
     }),
