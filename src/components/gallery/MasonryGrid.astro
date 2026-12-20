@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import type { LightboxImage } from "../../store/lightbox";
+import { getUrl } from "../../utils/url";
 
 export interface GalleryImage {
   id: string;
@@ -33,6 +34,7 @@ const { images } = Astro.props;
         aria-haspopup="dialog"
         data-id={image.id}
         data-index={index}
+        data-permalink={getUrl(`/gallery/${image.category}/#${image.id}`)}
         data-src={image.src.src}
         data-download-src={image.downloadSrc}
         data-original-src={image.originalSrc}
@@ -78,6 +80,7 @@ const { images } = Astro.props;
     return {
       id: el.dataset.id || "",
       src: el.dataset.src || "",
+      permalink: el.dataset.permalink || "",
       downloadSrc: el.dataset.downloadSrc || el.dataset.src || "",
       title: el.dataset.title || "",
       category: el.dataset.category || "",
@@ -96,6 +99,10 @@ const { images } = Astro.props;
       }
     });
   });
+
+  const linkedImageId = decodeURIComponent(window.location.hash.slice(1));
+  const linkedImageIndex = images.findIndex((image) => image.id === linkedImageId);
+  if (linkedImageIndex >= 0) openLightbox(images, linkedImageIndex);
 
   const observerOptions = {
     root: null,

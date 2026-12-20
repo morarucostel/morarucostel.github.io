@@ -20,7 +20,7 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
   tabindex="-1"
 >
   <div
-    class="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3 lg:px-6"
+    class="absolute inset-x-0 top-0 z-20 flex shrink-0 items-center justify-between gap-3 bg-gradient-to-b from-black/80 to-transparent px-4 py-3 lg:relative lg:border-b lg:border-white/10 lg:bg-none lg:px-6"
   >
     <div class="min-w-0">
       <h2 id="lightbox-title" class="truncate font-serif text-lg lg:text-xl">Image gallery</h2>
@@ -122,7 +122,7 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
     role="tablist"
     aria-label="Image view"
     hidden
-    class="flex shrink-0 border-b border-white/10 px-4 lg:hidden"
+    class="absolute inset-x-0 bottom-0 z-20 flex shrink-0 border-t border-white/10 bg-black/70 px-4 lg:static lg:hidden lg:border-t-0"
   >
     <button
       id="lightbox-photo-tab"
@@ -249,7 +249,7 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
       aria-labelledby="lightbox-details-heading"
       tabindex="0"
       hidden
-      class="min-h-0 w-full shrink-0 overflow-y-auto overscroll-contain bg-neutral-950 p-6 text-neutral-300 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/50 lg:w-[min(26rem,40vw)] lg:border-l lg:border-white/10"
+      class="min-h-0 w-full shrink-0 overflow-y-auto overscroll-contain bg-neutral-950 p-6 pb-20 text-neutral-300 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/50 lg:w-[min(26rem,40vw)] lg:border-l lg:border-white/10 lg:pb-6"
     >
       <h2 id="lightbox-details-heading" class="mb-5 font-serif text-xl text-white">
         Image details
@@ -296,6 +296,19 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
     return element;
   }
 
+  function constrainTranslation() {
+    const maxX = Math.max(
+      0,
+      (imgElement.offsetWidth * currentScale - imageWrapper.clientWidth) / 2
+    );
+    const maxY = Math.max(
+      0,
+      (imgElement.offsetHeight * currentScale - imageWrapper.clientHeight) / 2
+    );
+    translateX = Math.max(-maxX, Math.min(maxX, translateX));
+    translateY = Math.max(-maxY, Math.min(maxY, translateY));
+  }
+
   const lightbox = requireElement("#lightbox");
   const imgElement = requireElement<HTMLImageElement>("#lightbox-image");
   const titleElement = requireElement("#lightbox-title");
@@ -337,6 +350,8 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
   let hasDetails = false;
   let detailsOpen = false;
   let isActive = false;
+  let historyEntryCreated = false;
+  let isHandlingPopstate = false;
   let previousActiveElement: HTMLElement | null = null;
   let previousOverflow = "";
   let swipeStart: { x: number; y: number } | null = null;
@@ -415,7 +430,11 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
   let translateY = 0;
   let startX = 0;
   let startY = 0;
+  let pointerStartX = 0;
+  let pointerStartY = 0;
   let isDragging = false;
+  let didDrag = false;
+  let suppressNextClick = false;
 
   // Touch Zoom State
   let initialDistance = 0;
@@ -423,6 +442,8 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
   function resetZoom() {
     isZoomed = false;
     isDragging = false;
+    didDrag = false;
+    suppressNextClick = false;
     initialDistance = 0;
     swipeStart = null;
     currentScale = 1;
@@ -441,16 +462,12 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
     }
   }
 
-  function toggleZoom(e: MouseEvent | TouchEvent) {
+  function toggleZoom(e: MouseEvent) {
     if (isZoomed) {
       resetZoom();
     } else {
       isZoomed = true;
-      currentScale = 2.5; // Zoom level
-
-      // Calculate click position relative to image to zoom towards that point
-      // For simplicity in this iteration, we just zoom to center or clamp later
-      // A simple centered zoom is safer for the first pass
+      currentScale = 2.5;
 
       if (imgElement) {
         imgElement.style.cursor = "zoom-out";
@@ -462,7 +479,10 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
   }
 
   function handlePointerDown(e: MouseEvent | TouchEvent) {
-    if (!isActive || !isZoomed) return;
+    if (!isActive) return;
+    didDrag = false;
+    suppressNextClick = false;
+    if (!isZoomed) return;
     isDragging = true;
 
     let clientX = 0;
@@ -480,6 +500,8 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
 
     startX = clientX - translateX;
     startY = clientY - translateY;
+    pointerStartX = clientX;
+    pointerStartY = clientY;
 
     if (imgElement) imgElement.classList.add("cursor-grabbing");
     if (e.cancelable) e.preventDefault(); // Prevent default drag behavior
@@ -501,15 +523,21 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
       return;
     }
 
+    if (!didDrag && Math.hypot(clientX - pointerStartX, clientY - pointerStartY) < 4) return;
+    didDrag = true;
     translateX = clientX - startX;
     translateY = clientY - startY;
+    constrainTranslation();
 
     updateImageTransform();
     if (e.cancelable) e.preventDefault();
   }
 
   function handlePointerUp() {
+    if (!isDragging && initialDistance === 0) return;
     isDragging = false;
+    suppressNextClick = didDrag;
+    didDrag = false;
     if (imgElement) imgElement.classList.remove("cursor-grabbing");
   }
 
@@ -527,6 +555,14 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
         lightbox.classList.add("opacity-0", "pointer-events-none");
         lightbox.setAttribute("aria-hidden", "true");
         lightbox.inert = true;
+        if (historyEntryCreated) {
+          historyEntryCreated = false;
+          if (!isHandlingPopstate) window.history.back();
+        } else if (window.location.hash) {
+          const url = new URL(window.location.href);
+          url.hash = "";
+          window.history.replaceState(null, "", url);
+        }
         document.body.style.overflow = previousOverflow;
         previousActiveElement?.focus({ preventScroll: true });
         previousActiveElement = null;
@@ -547,6 +583,13 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
       lightbox.setAttribute("aria-hidden", "false");
       lightbox.classList.remove("opacity-0", "pointer-events-none");
       document.body.style.overflow = "hidden";
+    }
+
+    const permalink = image.permalink ? new URL(image.permalink, window.location.origin).href : "";
+    if (permalink && window.location.href !== permalink) {
+      const method = opening ? "pushState" : "replaceState";
+      window.history[method](null, "", image.permalink);
+      if (opening) historyEntryCreated = true;
     }
 
     resetZoom();
@@ -586,6 +629,13 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
 
   // Event Listeners
   closeBtn?.addEventListener("click", closeLightbox);
+  window.addEventListener("popstate", () => {
+    if (isLightboxOpen.get() && !window.location.hash) {
+      isHandlingPopstate = true;
+      closeLightbox();
+      isHandlingPopstate = false;
+    }
+  });
   prevBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
     prevImage();
@@ -630,7 +680,12 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
 
   // Click to toggle zoom
   imgElement?.addEventListener("click", (e) => {
-    // Only toggle if not dragging (to distinguish click from drag release)
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!isDragging) {
       toggleZoom(e);
     }
@@ -652,6 +707,7 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
           touch2.clientX - touch1.clientX,
           touch2.clientY - touch1.clientY
         );
+        didDrag = true;
         return;
       }
       handlePointerDown(e);
@@ -678,6 +734,7 @@ const imageDetails = import.meta.glob<MarkdownInstance<Record<string, unknown>>>
         const newScale = currentScale * scaleChange;
         if (newScale >= 1 && newScale <= 4) {
           currentScale = newScale;
+          constrainTranslation();
           updateImageTransform();
         }
 

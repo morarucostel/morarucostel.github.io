@@ -52,10 +52,11 @@ const year = new Date().getFullYear();
       <p class="text-xs text-secondary mb-4 max-w-xs md:ml-auto">
         Join our newsletter for new astrophotography releases and announcements.
       </p>
-      <form class="newsletter-form flex gap-2 justify-center md:justify-end">
+      <form class="newsletter-form flex gap-2 justify-center md:justify-end" action="https://nightskyjourney.substack.com/api/v1/free" method="post" target="_blank">
         <input 
           type="email" 
-          placeholder="Email address" 
+          placeholder="Email address"
+          name="email" 
           required
           class="bg-surface border border-border rounded px-4 py-2 text-sm text-primary focus:outline-none focus:border-primary transition-colors w-full max-w-[200px]"
         />

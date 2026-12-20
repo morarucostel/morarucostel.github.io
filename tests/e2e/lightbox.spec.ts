@@ -12,12 +12,21 @@ async function openDetails(page: Page) {
 
 async function swipe(element: Locator, delta: { x: number; y: number }) {
   await element.evaluate((target, offset) => {
-    const start = new Touch({ identifier: 1, target, screenX: 300, screenY: 250 });
+    const start = new Touch({
+      identifier: 1,
+      target,
+      screenX: 300,
+      screenY: 250,
+      clientX: 300,
+      clientY: 250,
+    });
     const end = new Touch({
       identifier: 1,
       target,
       screenX: 300 + offset.x,
       screenY: 250 + offset.y,
+      clientX: 300 + offset.x,
+      clientY: 250 + offset.y,
     });
     target.dispatchEvent(
       new TouchEvent("touchstart", {
@@ -41,6 +50,24 @@ async function swipe(element: Locator, delta: { x: number; y: number }) {
       })
     );
   }, delta);
+}
+
+async function dragImage(page: Page, delta: { x: number; y: number }) {
+  const bounds = await page.locator("#lightbox-image-wrapper").boundingBox();
+  if (!bounds) throw new Error("The photo viewer must have measurable bounds.");
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + delta.x, y + delta.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+async function imageTransform(image: Locator) {
+  return image.evaluate((element) => {
+    const transform = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    return { scale: transform.a, x: transform.e, y: transform.f };
+  });
 }
 
 test.describe("Lightbox Component", () => {
@@ -79,6 +106,7 @@ test.describe("Lightbox Component", () => {
 
     // Verify closed
     await expect(page.locator("#lightbox")).toHaveClass(/opacity-0/);
+    await expect.poll(() => page.evaluate(() => window.location.pathname)).toBe("/");
   });
 
   test("should close via Escape key", async ({ page }) => {
@@ -115,6 +143,79 @@ test.describe("Lightbox Component", () => {
 
     // Verify title back to first image
     await expect(page.locator("#lightbox-title")).toHaveText(title1 || "");
+  });
+
+  test("supports panning the zoomed image and preserves its scale", async ({ page }) => {
+    await page.locator(".featured-card").first().click();
+    const image = page.locator("#lightbox-image");
+    await image.click();
+    await expect(image).toHaveCSS("transform", /matrix\(2\.5/);
+
+    await dragImage(page, { x: 60, y: 45 });
+    await expect.poll(() => imageTransform(image)).toMatchObject({ scale: 2.5, x: 60 });
+  });
+
+  for (const input of ["mouse", "touch"] as const) {
+    test(`keeps ${input} panning working after closing and reopening different images`, async ({
+      page,
+    }) => {
+      const image = page.locator("#lightbox-image");
+      for (const index of [0, 1, 0]) {
+        await page.locator(".featured-card").nth(index).click();
+        await expect(image).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+        await image.click();
+        await expect(image).toHaveCSS("transform", "matrix(2.5, 0, 0, 2.5, 0, 0)");
+
+        for (const delta of [
+          { x: 80, y: 40 },
+          { x: -160, y: -80 },
+        ]) {
+          if (input === "mouse") await dragImage(page, delta);
+          else await swipe(image, delta);
+          await expect
+            .poll(() => imageTransform(image))
+            .toMatchObject({ scale: 2.5, x: delta.x > 0 ? 80 : -80 });
+        }
+
+        await page.locator("#lightbox-close").click();
+        await expect(page.locator("#lightbox")).toHaveClass(/opacity-0/);
+        await expect(page).toHaveURL("/");
+      }
+    });
+  }
+
+  test("keeps panning working after navigating from a zoomed image", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1024, "Desktop image navigation buttons");
+    await page.goto("/gallery/galaxies/");
+    await page.locator(".masonry-item").first().click();
+    const image = page.locator("#lightbox-image");
+    await image.click();
+    await expect(image).toHaveCSS("transform", "matrix(2.5, 0, 0, 2.5, 0, 0)");
+    await dragImage(page, { x: 80, y: 40 });
+    await expect.poll(() => imageTransform(image)).toMatchObject({ scale: 2.5, x: 80 });
+
+    for (const direction of ["next", "prev"]) {
+      await page.locator(`#lightbox-${direction}`).click();
+      await expect(image).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+      await image.click();
+      await expect(image).toHaveCSS("transform", "matrix(2.5, 0, 0, 2.5, 0, 0)");
+      await dragImage(page, { x: -80, y: -40 });
+      await expect.poll(() => imageTransform(image)).toMatchObject({ scale: 2.5, x: -80 });
+    }
+  });
+
+  test("opens a photo permalink directly and clears it when the viewer closes", async ({
+    page,
+  }) => {
+    const card = page.locator(".featured-card").first();
+    const id = await card.getAttribute("data-id");
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await page.reload();
+    await expect(page.locator("#lightbox")).toBeVisible();
+    await expect(page.locator("#lightbox-image")).toHaveAttribute("alt", /.+/);
+    await page.locator("#lightbox-close").click();
+    await expect(page).not.toHaveURL(/#.+$/);
   });
 
   test("should verify lazy loading behavior", async ({ page }) => {
@@ -305,6 +406,10 @@ test.describe("Lightbox Component", () => {
     const image = page.locator("#lightbox-image");
     await expect(photoTab).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#lightbox-details-toggle")).toBeHidden();
+    const wrapperBounds = await page.locator("#lightbox-image-wrapper").boundingBox();
+    expect(wrapperBounds).not.toBeNull();
+    if (!wrapperBounds) throw new Error("The mobile photo viewer must have measurable bounds.");
+    expect(wrapperBounds.height).toBeGreaterThan(500);
     await image.click();
     await expect(image).toHaveCSS("transform", /matrix\(2\.5/);
 

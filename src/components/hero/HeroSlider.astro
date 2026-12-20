@@ -17,11 +17,15 @@ interface Props {
 
 const { slides } = Astro.props;
 const validSlides = slides;
+const slidesWithLqip = validSlides.map((slide) => ({
+  ...slide,
+  lqip: (lqipData as Record<string, string>)[slide.id],
+}));
 ---
 
 {validSlides.length > 0 ? (
 <section class="relative h-screen w-full overflow-hidden bg-black" aria-label="Featured Photography">
-  {validSlides.map((slide, index) => (
+  {slidesWithLqip.map((slide, index) => (
     <div 
       class={`absolute inset-0 transition-opacity duration-1000 ${index === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
       data-slide={index}
@@ -30,7 +34,7 @@ const validSlides = slides;
       <!-- LQIP Background -->
       <div 
         class="absolute inset-0 bg-cover bg-center blur-xl scale-105"
-        style={`background-image: url('${(lqipData as Record<string, string>)[slide.id]}');`}
+        style={slide.lqip ? `background-image: url('${slide.lqip}');` : undefined}
         aria-hidden="true"
       />
 

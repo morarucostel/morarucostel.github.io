@@ -26,7 +26,7 @@
 - **Blazing Fast** - Built with Astro for optimal performance and minimal JavaScript
 - **Image Optimized** - Sharp integration for automatic image optimization and LQIP placeholders
 - **Gallery System** - Masonry grid layouts with category filtering (Portraits, Landscapes, Architecture, etc.)
-- **Lightbox Viewer** - Full-screen image viewing with keyboard navigation
+- **Lightbox Viewer** - Full-screen image viewing with keyboard navigation, click/tap zoom, and mouse/touch panning. Selecting another photo resets the zoom.
 - **Dark/Light Mode** - Theme toggle with system preference detection
 - **Fully Responsive** - Mobile-first design that looks great on all devices
 - **SEO Optimized** - Built-in sitemap, meta tags, and Open Graph images
