@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
-import type { LightboxImage } from "../../store/lightbox";
+import type { LightboxImage, LightboxImageVersion } from "../../store/lightbox";
 import { getUrl } from "../../utils/url";
 
 export interface GalleryImage {
@@ -14,6 +14,9 @@ export interface GalleryImage {
   caption?: string;
   lqip?: string;
   exif?: LightboxImage["exif"];
+  version?: number;
+  detailsId?: string;
+  previousVersions?: LightboxImageVersion[];
 }
 
 interface Props {
@@ -42,6 +45,9 @@ const { images } = Astro.props;
         data-category={image.category}
         data-caption={image.caption}
         data-exif={JSON.stringify(image.exif)}
+        data-version={image.version}
+        data-details-id={image.detailsId}
+        data-previous-versions={JSON.stringify(image.previousVersions ?? [])}
       >
         <div class="overflow-hidden rounded-sm bg-surface relative">
           {image.lqip && (
@@ -73,7 +79,7 @@ const { images } = Astro.props;
 
 <script>
   import { openLightbox } from "../../store/lightbox";
-  import type { LightboxImage } from "../../store/lightbox";
+  import type { LightboxImage, LightboxImageVersion } from "../../store/lightbox";
 
   const items = document.querySelectorAll<HTMLElement>(".masonry-item");
   const images: LightboxImage[] = Array.from(items).map((el) => {
@@ -86,6 +92,11 @@ const { images } = Astro.props;
       category: el.dataset.category || "",
       caption: el.dataset.caption || "",
       exif: el.dataset.exif ? JSON.parse(el.dataset.exif) : undefined,
+      version: el.dataset.version ? Number(el.dataset.version) : undefined,
+      detailsId: el.dataset.detailsId,
+      previousVersions: el.dataset.previousVersions
+        ? (JSON.parse(el.dataset.previousVersions) as LightboxImageVersion[])
+        : undefined,
     };
   });
 

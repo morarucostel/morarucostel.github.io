@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import galleryImages from "../../data/gallery-images.json";
 import type { ImageMetadata } from "astro";
-import type { LightboxImage } from "../../store/lightbox";
+import type { LightboxImage, LightboxImageVersion } from "../../store/lightbox";
 import { getUrl } from "../../utils/url";
 
 interface GalleryImage extends LightboxImage {
@@ -31,6 +31,15 @@ const getResolvedImage = (srcPath: string) => {
   }
   return undefined;
 };
+
+const resolvePreviousVersions = (image: GalleryImage): LightboxImageVersion[] =>
+  (image.previousVersions ?? []).map((version) => {
+    const resolved = getResolvedImage(version.src);
+    if (!resolved) {
+      throw new Error(`Could not resolve version ${version.version} image asset for "${image.id}".`);
+    }
+    return { ...version, src: resolved.src };
+  });
 ---
 
 <section
@@ -76,6 +85,9 @@ const getResolvedImage = (srcPath: string) => {
               data-category={image.category}
               data-caption={image.caption}
               data-exif={JSON.stringify(image.exif)}
+              data-version={image.version}
+              data-details-id={image.detailsId}
+              data-previous-versions={JSON.stringify(resolvePreviousVersions(image))}
             >
               <Image
                 src={resolvedImage}
@@ -103,7 +115,7 @@ const getResolvedImage = (srcPath: string) => {
 
 <script>
   import { openLightbox } from "../../store/lightbox";
-  import type { LightboxImage } from "../../store/lightbox";
+  import type { LightboxImage, LightboxImageVersion } from "../../store/lightbox";
 
   const cards = document.querySelectorAll<HTMLElement>(".featured-card");
   const images: LightboxImage[] = Array.from(cards).map((el) => {
@@ -116,6 +128,11 @@ const getResolvedImage = (srcPath: string) => {
       category: el.dataset.category || "",
       caption: el.dataset.caption || "",
       exif: el.dataset.exif ? JSON.parse(el.dataset.exif) : undefined,
+      version: el.dataset.version ? Number(el.dataset.version) : undefined,
+      detailsId: el.dataset.detailsId,
+      previousVersions: el.dataset.previousVersions
+        ? (JSON.parse(el.dataset.previousVersions) as LightboxImageVersion[])
+        : undefined,
     };
   });
 

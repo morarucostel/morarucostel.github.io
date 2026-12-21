@@ -196,6 +196,52 @@ Append an object to the array in
 - Add a comma after the preceding object. JSON does not allow comments or a
   trailing comma after the final object.
 
+### Adding a newer version of an existing image
+
+An image without a `version` field is version 1. Keep the existing gallery
+record's `id` when replacing it so its gallery link remains stable. Set `version`
+to the new number, update its `src` and image metadata, and keep each older image
+in a `previousVersions` array. The gallery displays only the current record; its
+Image details panel provides buttons for opening the older versions and a back
+arrow for returning to the current one.
+
+For example, when updating `portraits-11` to version 2, the record would contain:
+
+```json
+{
+  "id": "portraits-11",
+  "src": "/images/gallery/portraits-11-v2-drive.webp",
+  "version": 2,
+  "detailsId": "portraits-11-v2",
+  "previousVersions": [
+    {
+      "id": "portraits-11-v1",
+      "detailsId": "portraits-11",
+      "src": "/images/gallery/portraits-11-drive.webp",
+      "version": 1,
+      "title": "Evening Portrait",
+      "caption": "The original version description.",
+      "exif": {
+        "camera": "Your camera model",
+        "lens": "Your lens model"
+      }
+    }
+  ],
+  "category": "portraits",
+  "title": "Evening Portrait",
+  "caption": "The updated version description.",
+  "featured": false
+}
+```
+
+Keep the older image asset available in `src/assets/images/gallery/`, and add
+the new version's asset there using the same download workflow. `detailsId`
+selects the Markdown filename in `src/data/image-details/`: in this example,
+keep `portraits-11.md` for version 1 and create `portraits-11-v2.md` for version
+2. Record the old version's caption and EXIF values before replacing them so
+each version opens with its own image and details. Add further older entries to
+`previousVersions` as needed, newest first.
+
 ### Optional: show it on the home page
 
 Set `featured` to `true` to make the image eligible for the home page. Order in

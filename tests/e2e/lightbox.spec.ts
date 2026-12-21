@@ -96,6 +96,62 @@ test.describe("Lightbox Component", () => {
     await expect(img).toHaveAttribute("src", /.+/);
   });
 
+  test("can open an earlier image version and return to the current version", async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === "/",
+      async (route) => {
+        const response = await route.fetch();
+        const html = await response.text();
+        const imageId = 'data-id="m31-andromeda-rgb-ha-oiii"';
+        const imageIdIndex = html.indexOf(imageId);
+        const tagStart = html.lastIndexOf("<div", imageIdIndex);
+        const tagEnd = html.indexOf(">", imageIdIndex);
+        if (imageIdIndex < 0 || tagStart < 0 || tagEnd < 0) {
+          throw new Error("Could not find the Andromeda featured card in the page response.");
+        }
+
+        const cardTag = html.slice(tagStart, tagEnd + 1);
+        const src = cardTag.match(/data-src="([^"]+)"/)?.[1];
+        if (!src) throw new Error("The featured card has no image source.");
+        const previousVersions = [
+          {
+            id: "m31-andromeda-rgb-ha-oiii",
+            src,
+            version: 1,
+            caption: "Earlier version description",
+          },
+        ];
+        const encodedVersions = JSON.stringify(previousVersions).replaceAll('"', "&quot;");
+        const cardAttributes = cardTag
+          .slice(0, -1)
+          .replace('data-previous-versions="[]"', `data-previous-versions="${encodedVersions}"`);
+        const updatedCard = `${cardAttributes} data-version="2">`;
+        const body = `${html.slice(0, tagStart)}${updatedCard}${html.slice(tagEnd + 1)}`;
+
+        await route.fulfill({ response, body });
+      }
+    );
+    await page.goto("/");
+    await expect(page.locator(".featured-card").first()).toHaveAttribute(
+      "data-previous-versions",
+      /m31-andromeda-rgb-ha-oiii/
+    );
+    await page.locator(".featured-card").first().click();
+    await openDetails(page);
+
+    await expect(page.locator("#lightbox-version-label")).toHaveText("Version 2");
+    await page.getByRole("button", { name: "View version 1" }).click();
+    await expect(page.locator("#lightbox-version-label")).toHaveText("Version 1");
+    await expect(page.locator("#lightbox-caption")).toHaveText("Earlier version description");
+    await expect(page.locator("#lightbox-version-back")).toBeVisible();
+
+    await page.locator("#lightbox-version-back").click();
+    await expect(page.locator("#lightbox-version-label")).toHaveText("Version 2");
+    await expect(page.locator("#lightbox-caption")).toContainText(
+      "Our closest neighboring galaxy captured with Hα and OIII."
+    );
+  });
+
   test("should close via close button", async ({ page }) => {
     // Open lightbox
     await page.locator(".featured-card").first().click();

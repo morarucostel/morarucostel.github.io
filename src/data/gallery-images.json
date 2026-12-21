@@ -152,9 +152,10 @@
   {
     "id": "m45-pleiades-rgb",
     "src": "/images/gallery/m45-pleiades-rgb-drive.webp",
+    "version": 2,
     "category": "star-clusters",
-    "title": "The Pleiades",
-    "caption": "A prominent open star cluster known as Messier 45.",
+    "title": "The Pleiades - v2",
+    "caption": "Version 2 of the Pleiades, a prominent open star cluster known as Messier 45.",
     "featured": true,
     "exif": {
       "camera": "RisingCam IMX571 KPA",
@@ -162,7 +163,24 @@
       "integration": "11h at 180s",
       "filters": "TBD",
       "calibration": "yes"
-    }
+    },
+    "previousVersions": [
+      {
+        "id": "m45-pleiades-rgb-v1",
+        "src": "/images/gallery/m45-pleiades-rgb-drive.webp",
+        "version": 1,
+        "detailsId": "m45-pleiades-rgb-v1",
+        "title": "The Pleiades - v1",
+        "caption": "The original version of the Pleiades, a prominent open star cluster known as Messier 45.",
+        "exif": {
+          "camera": "RisingCam IMX571 KPA",
+          "lens": "William Optics GT71",
+          "integration": "11h at 180s",
+          "filters": "TBD",
+          "calibration": "yes"
+        }
+      }
+    ]
   },
   {
     "id": "ngc6888_crescent_ha_oiii",

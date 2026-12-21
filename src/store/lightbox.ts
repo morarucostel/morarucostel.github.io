@@ -1,9 +1,10 @@
 import { atom } from "nanostores";
 
-export interface LightboxImage {
+export interface LightboxImageVersion {
   id: string;
   src: string;
-  permalink?: string;
+  version: number;
+  detailsId?: string;
   downloadSrc?: string;
   alt?: string;
   category?: string;
@@ -16,6 +17,12 @@ export interface LightboxImage {
     aperture?: string;
     shutter?: string;
   };
+}
+
+export interface LightboxImage extends Omit<LightboxImageVersion, "version"> {
+  permalink?: string;
+  version?: number;
+  previousVersions?: LightboxImageVersion[];
 }
 
 export const isLightboxOpen = atom(false);
